@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Money Tracker</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+    }
+
+    .app {
+      display: flex;
+      gap: 20px;
+      width: 95%;
+      max-width: 1000px;
+    }
+
+    .card {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    h2 {
+      margin-bottom: 15px;
+      font-weight: 600;
+      font-size: 22px;
+      text-align: center;
+    }
+
+    input {
+      margin: 6px 0;
+      padding: 10px;
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.85);
+      color: #333;
+    }
+
+    button {
+      margin-top: 12px;
+      padding: 12px;
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: white;
+      font-size: 15px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.3s ease;
+      font-weight: 600;
+      width: 100%;
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, #43e97b, #38f9d7);
+      transform: translateY(-2px);
+    }
+
+    .result {
+      margin-top: 15px;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.6em;
+      background: rgba(255, 255, 255, 0.15);
+      padding: 12px;
+      border-radius: 10px;
+      flex-grow: 1;
+      overflow-y: auto;
+    }
+
+    .highlight {
+      font-weight: 600;
+      color: #fffa;
+    }
+
+    .list {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .list div {
+      margin: 6px 0;
+      padding: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+    }
+
+    .emoji {
+      font-size: 16px;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Savings Goal Tracker -->
+    <div class="card">
+      <h2>💰 Goal Tracker</h2>
+      <input type="number" id="goal" placeholder="Goal amount ($)">
+      <input type="number" id="saved" placeholder="Saved so far ($)">
+      <input type="date" id="endDate">
+      <button onclick="calculate()">✨ Calculate</button>
+      <div class="result" id="result"></div>
+    </div>
+
+    <!-- Money Owe / Receive -->
+    <div class="card">
+      <h2>🤝 Owe & Receive</h2>
+      <input type="text" id="personOwe" placeholder="Name (I owe)">
+      <input type="number" id="amountOwe" placeholder="Amount ($)">
+      <button onclick="addOwe()">➖ Add Owe</button>
+
+      <input type="text" id="personReceive" placeholder="Name (They owe me)">
+      <input type="number" id="amountReceive" placeholder="Amount ($)">
+      <button onclick="addReceive()">➕ Add Receive</button>
+
+      <div class="result">
+        <div><span class="emoji">💸</span><b>I Owe</b></div>
+        <div class="list" id="oweList"></div>
+        <div><span class="emoji">🏦</span><b>They Owe Me</b></div>
+        <div class="list" id="receiveList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Load saved data
+    window.onload = function() {
+      if (localStorage.getItem("goal")) document.getElementById("goal").value = localStorage.getItem("goal");
+      if (localStorage.getItem("saved")) document.getElementById("saved").value = localStorage.getItem("saved");
+      if (localStorage.getItem("endDate")) document.getElementById("endDate").value = localStorage.getItem("endDate");
+      if (localStorage.getItem("resultHTML")) document.getElementById("result").innerHTML = localStorage.getItem("resultHTML");
+      if (localStorage.getItem("oweList")) document.getElementById("oweList").innerHTML = localStorage.getItem("oweList");
+      if (localStorage.getItem("receiveList")) document.getElementById("receiveList").innerHTML = localStorage.getItem("receiveList");
+    };
+
+    // Savings calculation
+    function calculate() {
+      const goal = parseFloat(document.getElementById("goal").value);
+      const saved = parseFloat(document.getElementById("saved").value);
+      const endDate = new Date(document.getElementById("endDate").value);
+      const today = new Date();
+
+      if (isNaN(goal) || isNaN(saved) || !endDate) {
+        document.getElementById("result").innerHTML = "⚠️ Please fill all fields correctly.";
+        return;
+      }
+
+      let remaining = goal - saved;
+      if (remaining < 0) remaining = 0;
+
+      const diffTime = endDate - today;
+      if (diffTime <= 0) {
+        document.getElementById("result").innerHTML = "🚨 End date has passed.";
+        return;
+      }
+
+      const days = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+      const weeks = Math.floor(days / 7);
+      const biweeks = Math.floor(days / 14);
+      const months = Math.floor(days / 30);
+
+      let perDay = (remaining / days).toFixed(2);
+      let perWeek = weeks > 0 ? (remaining / weeks).toFixed(2) : remaining;
+      let perBiWeek = biweeks > 0 ? (remaining / biweeks).toFixed(2) : remaining;
+      let perMonth = months > 0 ? (remaining / months).toFixed(2) : remaining;
+
+      let resultHTML = `
+        <div><span class="emoji">✅</span> Goal: <span class="highlight">$${goal}</span></div>
+        <div><span class="emoji">💵</span> Saved: <span class="highlight">$${saved}</span></div>
+        <div><span class="emoji">🏦</span> Remaining: <span class="highlight">$${remaining}</span></div><br>
+        
+        <div><span class="emoji">📅</span> Days: <span class="highlight">${days}</span></div>
+        <div><span class="emoji">📆</span> Weeks: <span class="highlight">${weeks}</span></div>
+        <div><span class="emoji">⏳</span> Bi-Weeks: <span class="highlight">${biweeks}</span></div>
+        <div><span class="emoji">🗓️</span> Months: <span class="highlight">${months}</span></div><br>
+        
+        <div>➡️ Save:</div>
+        <div>🔹 Per Day: <span class="highlight">$${perDay}</span></div>
+        <div>🔹 Per Week: <span class="highlight">$${perWeek}</span></div>
+        <div>🔹 Per Bi-Week: <span class="highlight">$${perBiWeek}</span></div>
+        <div>🔹 Per Month: <span class="highlight">$${perMonth}</span></div>
+      `;
+      document.getElementById("result").innerHTML = resultHTML;
+
+      // Save
+      localStorage.setItem("goal", goal);
+      localStorage.setItem("saved", saved);
+      localStorage.setItem("endDate", document.getElementById("endDate").value);
+      localStorage.setItem("resultHTML", resultHTML);
+    }
+
+    // Add owe entry
+    function addOwe() {
+      const name = document.getElementById("personOwe").value;
+      const amount = document.getElementById("amountOwe").value;
+      if (name && amount) {
+        const entry = `<div>➖ ${name}: <span class="highlight">$${amount}</span></div>`;
+        document.getElementById("oweList").innerHTML += entry;
+        localStorage.setItem("oweList", document.getElementById("oweList").innerHTML);
+        document.getElementById("personOwe").value = "";
+        document.getElementById("amountOwe").value = "";
+      }
+    }
+
+    // Add receive entry
+    function addReceive() {
+      const name = document.getElementById("personReceive").value;
+      const amount = document.getElementById("amountReceive").value;
+      if (name && amount) {
+        const entry = `<div>➕ ${name}: <span class="highlight">$${amount}</span></div>`;
+        document.getElementById("receiveList").innerHTML += entry;
+        localStorage.setItem("receiveList", document.getElementById("receiveList").innerHTML);
+        document.getElementById("personReceive").value = "";
+        document.getElementById("amountReceive").value = "";
+      }
+    }
+  </script>
+</body>
+</html>
